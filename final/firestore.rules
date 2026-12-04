@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Contact form messages: anyone can send one, nobody can read them
+    // from the browser. You read them in the Firebase console.
+    match /messages/{messageId} {
+      allow create: if isValidMessage(request.resource.data);
+      allow read, update, delete: if false;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasOnly(['name', 'email', 'message', 'createdAt'])
+        && data.keys().hasAll(['name', 'email', 'message', 'createdAt'])
+        && data.name is string
+        && data.name.size() > 0 && data.name.size() <= 100
+        && data.email is string
+        && data.email.size() <= 200
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.message is string
+        && data.message.size() > 0 && data.message.size() <= 2000
+        && data.createdAt == request.time;
+    }
+  }
+}
